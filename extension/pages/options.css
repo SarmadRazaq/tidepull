@@ -1,0 +1,16 @@
+main { max-width: 680px; margin: 0 auto; padding: 28px 20px 60px; }
+h1 { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 600; margin-bottom: 18px; }
+h2 { font-size: 16px; font-weight: 600; }
+section { display: grid; gap: 10px; padding: 18px 20px; margin-bottom: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+textarea { width: 100%; resize: vertical; background: var(--bg); font-family: Consolas, ui-monospace, monospace; font-size: 13px; }
+input[type=number] { width: 140px; background: var(--bg); }
+select { background: var(--bg); min-width: 150px; }
+small { display: block; font-size: 13px; margin-top: 2px; }
+.check { display: flex; gap: 10px; align-items: flex-start; }
+.check input { margin-top: 2px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+textarea:disabled, .check input:disabled { opacity: .5; }
+.link { padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; }
+.link:hover:not(:disabled) { background: none; }
+#saved { position: fixed; right: 20px; bottom: 16px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+#saved:empty { display: none; }

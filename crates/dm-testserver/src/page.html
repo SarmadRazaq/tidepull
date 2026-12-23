@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Tidepull test page</title>
+<h1>Tidepull test page</h1>
+<p>This page sets the cookie <code>session=ok</code>.</p>
+<ul>
+  <li><a id="zip" href="/file/3m/archive.zip">archive.zip</a>
+  <li><a id="exe" href="/file/2m/setup.exe">setup.exe</a>
+  <li><a id="pdf" href="/file/1m/paper.pdf">paper.pdf</a> (not a real PDF)
+  <li><a id="mp3" href="/file/1m/song.mp3">song.mp3</a> (not real sound)
+  <li><a id="mp4" href="/file/4m/clip.mp4">clip.mp4</a> (not a real film)
+  <li><a id="txt" href="/file/2k/notes.txt">notes.txt</a> (opens in the browser)
+  <li><a id="slow" href="/slow/2m/slow.zip">slow.zip</a>, 200 KB/s
+  <li><a id="disposition" href="/attachment/1m/get?id=7">Content-Disposition</a>
+  <li><a id="redirect" href="/redirect/2/1m/moved.zip">two redirects</a>
+  <li><a id="blank" href="/file/1m/blank.zip" target="_blank">target=_blank</a>
+  <li><a id="attribute" href="/file/1m/raw" download="named-by-page.zip">download attribute</a>
+  <li><a id="cookie" href="/cookie/1m/members.zip">needs the cookie</a>
+  <li><a id="agent" href="/agent/1m/browsers.zip">needs a browser's User-Agent</a>
+  <li><a id="referer" href="/referer/1m/linked.zip">needs this page as Referer</a>
+  <li><a id="missing" href="/status/404">404</a>
+  <li><a id="blob" download="blob.txt">blob:</a>
+  <li><a id="data" href="data:application/octet-stream,hello" download="data.bin">data:</a>
+</ul>
+<form id="form" method="post" action="/form/1m/get">
+  <input type="hidden" name="what" value="this">
+  <button id="post">POST form</button>
+</form>
+<p><audio id="audio" controls src="/tone.wav"></audio>
+<p><video id="video" controls width="320" height="180" preload="none"><source src="/file/4m/clip.mp4" type="video/mp4"></video>
+<script>
+document.getElementById("blob").href = URL.createObjectURL(new Blob(["made by the page\n"], { type: "text/plain" }));
+</script>
+</html>

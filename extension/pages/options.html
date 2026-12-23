@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tidepull settings</title>
+<link rel="icon" href="../icons/icon-32.png">
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="options.css">
+<script type="module" src="options.js"></script>
+</head>
+<body>
+<main>
+  <h1><img src="../icons/icon-48.png" width="32" height="32" alt="">Tidepull settings</h1>
+
+  <section>
+    <label class="switch"><span>Send downloads to Tidepull</span><input type="checkbox" role="switch" id="enabled"></label>
+    <label class="switch"><span>Show a download button on videos and sound<small id="mediaHelp" class="muted">Also on the players of YouTube and similar sites. Not on protected videos, or on services that offer nothing else, such as Netflix.</small></span><input type="checkbox" role="switch" id="mediaButton" aria-describedby="mediaHelp"></label>
+  </section>
+
+  <section>
+    <h2>Which files</h2>
+    <label class="check"><input type="checkbox" id="allTypes">Take every download, whatever its type</label>
+    <label for="types">Only these file types</label>
+    <textarea id="types" rows="5" spellcheck="false" aria-describedby="typesHelp"></textarea>
+    <p id="typesHelp" class="muted">File name endings, separated by spaces. <button type="button" id="resetTypes" class="link">Use the standard list</button></p>
+    <label class="check"><input type="checkbox" id="attachments">Also take files of other types when the site marks them as a download</label>
+    <label for="minSizeKb">Leave files smaller than this to the browser (KB)</label>
+    <input type="number" id="minSizeKb" min="0" step="1" inputmode="numeric" aria-describedby="sizeHelp">
+    <p id="sizeHelp" class="muted">0 means no limit. Files of unknown size are always taken.</p>
+  </section>
+
+  <section>
+    <h2>Sites to leave alone</h2>
+    <label for="excludedSites">One site per line. Its subdomains are included.</label>
+    <textarea id="excludedSites" rows="5" spellcheck="false" placeholder="example.com"></textarea>
+  </section>
+
+  <section>
+    <h2>Keys</h2>
+    <div class="row"><label for="bypassKey">Hold while clicking to use the browser instead</label><select id="bypassKey"></select></div>
+    <div class="row"><label for="forceKey">Hold while clicking to always use Tidepull</label><select id="forceKey"></select></div>
+    <p id="keyNote" class="bad" role="alert" hidden>Choose two different keys.</p>
+    <p class="muted">Ctrl or Shift on its own also opens links in a new tab or window in most browsers.</p>
+  </section>
+
+  <section>
+    <h2>Private windows</h2>
+    <p id="private"></p>
+  </section>
+
+  <p id="saved" role="status" aria-live="polite" class="ok"></p>
+</main>
+</body>
+</html>

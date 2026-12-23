@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tidepull</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="popup.css">
+<script type="module" src="popup.js"></script>
+</head>
+<body>
+<header>
+  <img src="../icons/icon-32.png" width="24" height="24" alt="">
+  <h1>Tidepull</h1>
+</header>
+<main>
+  <section id="state" role="status" aria-live="polite">
+    <p id="headline">Looking for the app...</p>
+    <p id="advice" class="muted" hidden></p>
+  </section>
+  <section class="switches">
+    <label class="switch"><span>Send downloads to Tidepull</span><input type="checkbox" role="switch" id="enabled"></label>
+    <label class="switch"><span id="siteLabel">On this site</span><input type="checkbox" role="switch" id="site"></label>
+  </section>
+  <section class="actions">
+    <button id="open" class="primary" type="button">Open Tidepull</button>
+    <button id="video" type="button">Download this page's video</button>
+    <button id="links" type="button">Page links...</button>
+    <button id="settings" type="button">Settings</button>
+  </section>
+</main>
+</body>
+</html>

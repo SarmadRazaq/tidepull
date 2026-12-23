@@ -1,0 +1,2 @@
+{ "name": "tidepull-extension-tests", "private": true, "type": "module",
+  "scripts": { "test": "node --test rules.test.js", "browser": "node browser.test.js" } }

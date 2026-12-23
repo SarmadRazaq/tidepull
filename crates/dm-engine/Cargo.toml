@@ -1,0 +1,30 @@
+[package]
+name = "dm-engine"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+dm-api.workspace = true
+ureq.workspace = true
+native-tls.workspace = true
+schannel.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+percent-encoding.workspace = true
+httpdate.workspace = true
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_Storage_FileSystem", "Win32_Security_Cryptography", "Win32_System_Memory", "Win32_System_Time", "Win32_System_SystemInformation", "Win32_UI_Shell", "Win32_System_Com", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading"] }
+
+[dev-dependencies]
+dm-testserver.workspace = true
+sha2.workspace = true
+
+# Stands in for yt-dlp in the tests; never shipped.
+[[bin]]
+name = "fake-ytdlp"
+path = "tests/fake/ytdlp.rs"
+test = false
+doc = false

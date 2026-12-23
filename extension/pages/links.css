@@ -1,0 +1,19 @@
+body { height: 100vh; display: flex; flex-direction: column; }
+header, footer { background: var(--panel); padding: 12px 16px; }
+header { border-bottom: 1px solid var(--line); }
+footer { border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+h1 { font-size: 17px; font-weight: 600; }
+#from { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tools { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.tools input[type=search] { flex: 1; min-width: 160px; background: var(--bg); }
+.all { display: flex; align-items: center; gap: 8px; }
+main { flex: 1; overflow: auto; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { border-bottom: 1px solid var(--line); content-visibility: auto; contain-intrinsic-size: auto 50px; }
+li label { display: grid; grid-template-columns: 16px minmax(0, 1fr) 64px; gap: 12px; align-items: center; padding: 6px 16px; cursor: pointer; }
+li label:hover { background: var(--hover); }
+.name, .url { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.url { color: var(--muted); font-size: 12px; }
+.kind { color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; }
+#empty { padding: 32px 16px; text-align: center; }
+#note { flex: 1; }

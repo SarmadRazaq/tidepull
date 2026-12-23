@@ -1,0 +1,51 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f8f8; --panel: #ffffff; --text: #17252a; --muted: #52636a; --line: #d3dcde;
+  --accent: #0b5d6b; --on-accent: #ffffff; --ok: #1a6b3c; --bad: #a3261c; --hover: #e8eff0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131b1e; --panel: #1b2528; --text: #e6eef0; --muted: #a3b4b9; --line: #34444a;
+    --accent: #5cc3d3; --on-accent: #06262c; --ok: #74d39b; --bad: #ff9b90; --hover: #253236;
+  }
+}
+* { box-sizing: border-box; }
+html { font: 14px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+/* Chrome shrinks the text of add-on pages unless body says otherwise. */
+body { margin: 0; font-size: 14px; }
+h1, h2, p { margin: 0; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button {
+  padding: 7px 14px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--hover); }
+button:disabled { opacity: .55; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+input[type=text], input[type=search], input[type=number], select, textarea {
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+}
+input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); flex: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.ok { color: var(--ok); }
+.bad { color: var(--bad); }
+
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.switch input {
+  appearance: none; width: 38px; height: 22px; border-radius: 11px; background: var(--muted);
+  position: relative; cursor: pointer;
+}
+.switch input::after {
+  content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff;
+}
+.switch input:checked { background: var(--accent); }
+.switch input:checked::after { transform: translateX(16px); background: var(--on-accent); }
+.switch input:disabled { opacity: .5; cursor: default; }
+@media (forced-colors: active) {
+  .switch input { appearance: auto; width: 16px; height: 16px; }
+  .switch input::after { display: none; }
+}

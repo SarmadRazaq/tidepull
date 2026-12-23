@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Links - Tidepull</title>
+<link rel="icon" href="../icons/icon-32.png">
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="links.css">
+<script type="module" src="links.js"></script>
+</head>
+<body>
+<header>
+  <h1>Choose what to download</h1>
+  <p id="from" class="muted"></p>
+  <div class="tools">
+    <label for="group" class="muted">Show</label>
+    <select id="group"></select>
+    <input type="search" id="search" placeholder="Find in names and addresses" aria-label="Find in names and addresses">
+    <label class="all"><input type="checkbox" id="all">Tick all shown</label>
+  </div>
+</header>
+<main>
+  <ul id="list" aria-label="Links"></ul>
+  <p id="empty" class="muted" hidden></p>
+</main>
+<footer>
+  <p id="note" role="status" aria-live="polite"></p>
+  <button type="button" id="cancel">Cancel</button>
+  <button type="button" id="send" class="primary" disabled>Download with Tidepull</button>
+</footer>
+</body>
+</html>

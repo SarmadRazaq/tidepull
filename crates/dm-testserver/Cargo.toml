@@ -1,0 +1,11 @@
+[package]
+name = "dm-testserver"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "dm-testserver"
+path = "src/main.rs"

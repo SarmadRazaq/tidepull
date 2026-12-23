@@ -1,0 +1,32 @@
+[workspace]
+resolver = "2"
+members = ["crates/dm-api", "crates/dm-engine", "crates/dm-testserver", "crates/dm-app", "crates/dm-host", "crates/dm-setup"]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2021"
+publish = false
+license = "MIT"
+repository = "https://github.com/SarmadRazaq/tidepull"
+
+# Pins matter: this project builds with the windows-gnu toolchain and no C compiler.
+# Newer windows-sys / schannel / native-tls use raw-dylib, which needs external binutils.
+[workspace.dependencies]
+dm-api = { path = "crates/dm-api" }
+dm-engine = { path = "crates/dm-engine" }
+dm-testserver = { path = "crates/dm-testserver" }
+windows-sys = "=0.59.0"
+ureq = { version = "=3.6.0", default-features = false, features = ["native-tls-no-default"] }
+native-tls = "=0.2.15"
+schannel = "=0.1.27"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+url = "2"
+percent-encoding = "2"
+httpdate = "1"
+embed-manifest = "1.5"
+
+[profile.release]
+lto = "thin"
+strip = true
