@@ -201,6 +201,16 @@ export class RequestLog {
     }
     return best;
   }
+
+  /** For a browser that gives a download one address only: the newest request that started or ended there. */
+  findEither(url, now = Date.now()) {
+    const a = webUrl(url);
+    let best = null;
+    for (const rec of this.map.values()) {
+      if (now - rec.time <= this.maxAge && (sameStart(rec.urls[0], a) || rec.urls.at(-1) === a)) best = rec;
+    }
+    return best;
+  }
 }
 
 const sameStart = (seen, asked) => seen === asked || (asked?.startsWith('http:') && seen === webUrl(`https:${asked.slice(5)}`));

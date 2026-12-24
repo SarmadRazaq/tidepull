@@ -1,5 +1,5 @@
 import {
-  ClickHints, RateLimit, RequestLog, StreamLog, baseName, decide, knownSize, menuTarget, siteExcluded, videoPage, webUrl,
+  ClickHints, RateLimit, RequestLog, StreamLog, baseName, decide, knownSize, menuTarget, refererFor, siteExcluded, videoPage, webUrl,
 } from './lib/rules.js';
 import { ADD_TIMEOUT, request } from './lib/native.js';
 import { loadSettings, makeItem, openPicker, sendLinks } from './lib/browser.js';
@@ -33,8 +33,10 @@ function changeStreams(change) {
     if (change(streams)) await chrome.storage.session.set({ streams: streams.toJSON() });
   }).catch(() => {});
 }
+// Firefox names no document, so there a frame stands for the page in it.
+const frameKey = (tabId, frameId) => `frame:${tabId}:${frameId}`;
 chrome.webRequest.onResponseStarted.addListener(
-  (d) => { changeStreams((s) => s.note(d)); },
+  (d) => { changeStreams((s) => s.note(d.documentId ? d : { ...d, documentId: frameKey(d.tabId, d.frameId) })); },
   { urls: ['http://*/*.m3u8*', 'https://*/*.m3u8*', 'http://*/*.mpd*', 'https://*/*.mpd*'] },
 );
 chrome.tabs.onUpdated.addListener((tabId, info) => {
@@ -82,7 +84,8 @@ async function takeOver(item, record, hint) {
     tabId: record.tabId,
     incognito: item.incognito,
     topUrl,
-    referer: webUrl(item.referrer) ?? undefined,
+    // Firefox gives the whole address of the page, whatever would have been sent.
+    referer: (webUrl(item.referrer) && refererFor(item.referrer, url)) || undefined,
     fileName: baseName(item.filename) || undefined,
     mime: item.mime || undefined,
     size: knownSize(item) ?? undefined,
@@ -110,26 +113,83 @@ async function takeOver(item, record, hint) {
   return false;
 }
 
-chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
-  // Returning nothing lets the browser carry on at once.
-  if (item.byExtensionId || !webUrl(item.url)) return undefined;
-  const record = requests.find(item.url, item.finalUrl);
+// Chromium asks add-ons for a file name before a download goes on, which holds it. Firefox has
+// nothing like that: there a download has already started when the add-on hears of it.
+const HOLDS = Boolean(chrome.downloads.onDeterminingFilename);
+
+if (HOLDS) {
+  chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+    // Returning nothing lets the browser carry on at once.
+    if (item.byExtensionId || !webUrl(item.url)) return undefined;
+    const record = requests.find(item.url, item.finalUrl);
+    const hint = hints.find(item, record);
+    // Until suggest() is called the download cannot finish, show a "Save as" window or appear as a
+    // file. If this worker is stopped, Chrome carries on by itself, within 15 seconds at the latest.
+    takeOver(item, record, hint).catch(() => false).then((gone) => { if (!gone) suggest(); });
+    return true;
+  });
+} else {
+  chrome.downloads.onCreated.addListener((item) => { takeStarted(item).catch(() => {}); });
+}
+
+/** Firefox: the download is paused while the app is asked, so that a file is not there twice. */
+async function takeStarted(item) {
+  if (item.byExtensionId || !webUrl(item.url)) return;
+  // Firefox tells of a download a moment before it tells of the answer that started it. It does
+  // not say where a redirect ended.
+  let record = null;
+  for (let i = 0; i < 60 && !record; i += 1) {
+    record = requests.findEither(item.url);
+    if (!record) await new Promise((r) => { setTimeout(r, 25); });
+  }
   const hint = hints.find(item, record);
-  // Until suggest() is called the download cannot finish, show a "Save as" window or appear as a
-  // file. If this worker is stopped, Chrome carries on by itself, within 15 seconds at the latest.
-  takeOver(item, record, hint).catch(() => false).then((gone) => { if (!gone) suggest(); });
-  return true;
-});
+  if (!decide(item, record, hint, await loadSettings()).take) return;
+  // Not while the app is known to be away: every download would stop for nothing.
+  const { problem } = await chrome.storage.session.get('problem');
+  let paused = false;
+  if (!problem) {
+    paused = await chrome.downloads.pause(item.id).then(() => true, () => false);
+    const [now] = await chrome.downloads.search({ id: item.id });
+    // Finished before it could be paused: a file that small needs no help.
+    if (!now || now.state === 'complete') return;
+  }
+  const gone = await takeOver(item, record, hint).catch(() => false);
+  if (!gone && paused) await goOn(item);
+}
+
+/** Lets Firefox finish a download that was paused for the app. */
+async function goOn(item) {
+  if (await chrome.downloads.resume(item.id).then(() => true, () => false)) return;
+  const [now] = await chrome.downloads.search({ id: item.id });
+  if (!now || now.state === 'complete') return;
+  // The server cannot continue a file, so Firefox starts it again. Being the add-on's own
+  // download, it is never taken over.
+  await chrome.downloads.cancel(item.id).catch(() => {});
+  await chrome.downloads.erase({ id: item.id }).catch(() => {});
+  const referer = webUrl(item.referrer);
+  await chrome.downloads.download({
+    url: item.url,
+    saveAs: false,
+    incognito: Boolean(item.incognito),
+    ...(referer ? { headers: [{ name: 'Referer', value: referer }] } : {}),
+    ...(item.cookieStoreId ? { cookieStoreId: item.cookieStoreId } : {}),
+  }).catch(() => {});
+}
 
 // If the worker was stopped between the app's ok and the cancel, finish that now. An attempt with
 // an unknown result is left to the browser: a file twice is better than none.
 (async () => {
   const all = await chrome.storage.session.get(null);
   for (const [key, stage] of Object.entries(all)) {
-    if (key.startsWith('dl:') && stage === 'accepted') {
-      const id = Number(key.slice(3));
+    if (!key.startsWith('dl:')) continue;
+    const id = Number(key.slice(3));
+    if (stage === 'accepted') {
       await removeFromBrowser(id);
       await clearStage(id);
+    } else if (stage === 'sending' && !HOLDS) {
+      // Paused by takeStarted, which never got to its end.
+      await chrome.downloads.resume(id).catch(() => {});
+      await setStage(id, 'browser');
     }
   }
 })().catch(() => {});
@@ -237,7 +297,7 @@ async function videoFromPage(message, sender) {
     sender: sender.url,
     claimed: message.url,
     title: message.title,
-    streams: streams.ofDocument(sender.documentId, message.marks),
+    streams: streams.ofDocument(sender.documentId ?? frameKey(sender.tab.id, sender.frameId), message.marks),
     userAgent: navigator.userAgent,
   });
   if (!page) return { ok: false, error: 'bad_request' };

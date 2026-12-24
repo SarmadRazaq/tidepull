@@ -102,7 +102,7 @@ mod tests {
         let ping = framed(br#"{"v":1,"type":"ping"}"#);
         let (v, n) = run(&[ping.clone(), ping.clone()].concat(), Ok(()));
         assert_eq!(n, 2);
-        assert_eq!(v, vec![r#"{"v":1,"ok":true,"version":"0.3.1"}"#; 2]);
+        assert_eq!(v, vec![r#"{"v":1,"ok":true,"version":"0.4.0"}"#; 2]);
         let page = r#"{"v":1,"type":"video","page":{"url":"https://a.test/w","streams":[]}}"#;
         let bad = page.replace("https", "file");
         let (v, n) = run(

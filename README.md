@@ -3,7 +3,7 @@
 <p align="center">A free download manager for Windows, written in Rust.</p>
 
 Tidepull downloads a file in several parts at once, picks up where it stopped after an interruption,
-and takes over downloads from Chrome, Edge and Brave. It is a small native Windows program, with no
+and takes over downloads from Chrome, Edge, Brave, Opera and Vivaldi. It is a small native Windows program, with no
 Electron and no web view.
 
 ![The main window with a list of sample downloads](docs/images/main.png)
@@ -13,7 +13,9 @@ Electron and no web view.
 - **Several connections per file**, up to 32. When one part finishes early, it helps with another.
 - **Resume** after a pause, a lost connection, a crash or a restart.
 - **Expired links:** *Get a new link* continues the same file from a fresh address.
-- **Browser add-on** for Chrome, Edge and Brave that hands downloads to the app.
+- **Browser add-on** for Chrome, Edge, Brave, Opera and Vivaldi that hands downloads to the app, and
+  one for Firefox. Firefox only takes add-ons that Mozilla has signed, so the installer offers Firefox
+  only when it was built with the signed file ([extension/README.md](extension/README.md)).
 - **Videos** from YouTube and other streaming sites, with a choice of quality, through
   [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 - **Queues, a schedule, speed limits, categories** and lists of links.

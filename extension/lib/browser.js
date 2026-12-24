@@ -17,8 +17,9 @@ async function storeFor(tabId, incognito) {
   const stores = await chrome.cookies.getAllCookieStores();
   const byTab = stores.find((s) => s.tabIds.includes(tabId));
   if (byTab) return byTab.id;
-  // Chrome's fixed names for the normal and the private store.
-  const id = incognito ? '1' : '0';
+  // The browsers' fixed names for the normal and the private store.
+  const [normal, hidden] = stores.some((s) => s.id.startsWith('firefox-')) ? ['firefox-default', 'firefox-private'] : ['0', '1'];
+  const id = incognito ? hidden : normal;
   return incognito && !stores.some((s) => s.id === id) ? null : id;
 }
 

@@ -43,7 +43,22 @@ cp "$out/tidepull-setup.exe" "$work/files/Uninstall.exe"
 cp "$out/tidepull-setup.exe" "$work/stub.exe"
 cp -r extension "$work/files/extension"
 # Everything as it is, except the notes for developers.
-rm -f "$work/files/extension/README.md"
+rm -f "$work/files/extension/README.md" "$work/files/extension/manifest.firefox.json"
+# The add-on for Firefox, signed by Mozilla (see scripts/firefox-addon.sh). Without it setup does
+# not offer Firefox.
+if [ -n "${FIREFOX_XPI:-}" ]; then
+    unzip -p "$FIREFOX_XPI" manifest.json | grep -q "\"version\": *\"$version\"" || {
+        echo "$FIREFOX_XPI is not the add-on of version $version" >&2
+        exit 1
+    }
+    unzip -l "$FIREFOX_XPI" | grep -q 'META-INF/mozilla.rsa' || {
+        echo "$FIREFOX_XPI is not signed by Mozilla" >&2
+        exit 1
+    }
+    cp "$FIREFOX_XPI" "$work/files/tidepull-firefox.xpi"
+else
+    echo "no FIREFOX_XPI: this setup will not offer Firefox"
+fi
 if find "$work/files/extension" -name '.*' -o -name node_modules -o -name '*.test.*' | grep .; then
     echo "these do not belong in the add-on" >&2
     exit 1

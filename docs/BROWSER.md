@@ -1,6 +1,6 @@
 # Browser integration
 
-Browser add-on (Manifest V3; Chrome, Edge, Brave) <-> `tidepull-host.exe` (native messaging)
+Browser add-on (Manifest V3; Chrome, Edge, Brave, Opera, Vivaldi, Firefox) <-> `tidepull-host.exe` (native messaging)
 <-> running `tidepull.exe`, which shows its "New download" window in front.
 
 - Host name `com.tidepull.host`. Add-on ID `clpjlmjhljigfionkipgjlipjngpiggg` (fixed by `key` in
@@ -12,6 +12,11 @@ Browser add-on (Manifest V3; Chrome, Edge, Brave) <-> `tidepull-host.exe` (nativ
   `Software\Google\Chrome\NativeMessagingHosts\com.tidepull.host`,
   `Software\Microsoft\Edge\NativeMessagingHosts\...`,
   `Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\...` and `Software\Chromium\...`.
+  Opera and Vivaldi have no key of their own: they read Chrome's.
+- Firefox: add-on ID `addon@tidepull` (`extension/manifest.firefox.json`). It refuses a host file
+  with `allowed_origins`, so it has its own, `com.tidepull.host.firefox.json` with
+  `allowed_extensions`, registered under `Software\Mozilla\NativeMessagingHosts\com.tidepull.host`.
+  Firefox puts the host in a job and ends it when the add-on lets go; the app leaves that job.
 
 ## Messages (JSON, UTF-8, at most 1 MB)
 
@@ -29,7 +34,7 @@ All but `url` are optional. `file_name`, `mime` and `size` are hints only.
 PAGE: `url` (required, http/https), `title` (at most 300 characters, a hint only), `streams` (at most 5
 addresses, http/https), `user_agent`. Replies as for `add`.
 
-Reply: `{"v":1,"ok":true,"version":"0.3.1"}` or `{"v":1,"ok":false,"error":CODE}`, CODE one of
+Reply: `{"v":1,"ok":true,"version":"0.4.0"}` or `{"v":1,"ok":false,"error":CODE}`, CODE one of
 `bad_request`, `not_installed`, `no_answer`, `closing`, `refused`.
 `ok` to `add` means the running app has taken the items; only then may the add-on cancel the
 browser's own download. On any other outcome the browser's download must simply go on.

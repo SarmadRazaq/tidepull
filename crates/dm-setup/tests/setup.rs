@@ -105,6 +105,9 @@ fn setups() -> &'static [PathBuf; 2] {
             if v == "1.0.0" {
                 fs::create_dir(s.join("extension/gone")).unwrap();
                 fs::write(s.join("extension/gone/old.js"), "old").unwrap();
+            } else {
+                // Only the second one has the add-on for Firefox.
+                fs::write(s.join(FIREFOX_XPI), "xpi").unwrap();
             }
             let out = d.join(format!("setup-{v}.exe"));
             let (dir, o) = (s.to_str().unwrap(), out.to_str().unwrap());
@@ -313,6 +316,7 @@ fn fresh_install_and_full_uninstall_with_an_unusual_folder_name() {
         "extension/manifest.json",
         "extension/icons/a.png",
         "com.tidepull.host.json",
+        "com.tidepull.host.firefox.json",
     ] {
         assert!(e.dir.join(f).is_file(), "{f}");
     }
@@ -324,6 +328,7 @@ fn fresh_install_and_full_uninstall_with_an_unusual_folder_name() {
         (Browser::Chrome, true),
         (Browser::Edge, true),
         (Browser::Brave, false),
+        (Browser::Firefox, false),
         (Browser::Chromium, false),
     ] {
         let v = reg::get_text(&p.host_key(b), "").map(PathBuf::from);
@@ -351,6 +356,7 @@ fn fresh_install_and_full_uninstall_with_an_unusual_folder_name() {
     let guide = fs::read_to_string(e.dir.join(GUIDE)).unwrap();
     assert!(guide.contains("日本 (x)\\Tide pull\\extension") && guide.contains("Prógramme &amp; "));
     assert!(guide.contains("edge://extensions") && !guide.contains("brave://"));
+    assert!(guide.contains("opera://extensions") && !guide.contains("Firefox"));
 
     assert_eq!(e.uninstall(&[]), 0, "{}", e.log());
     // The copy that did the work vanishes, too.
@@ -364,6 +370,58 @@ fn fresh_install_and_full_uninstall_with_an_unusual_folder_name() {
     for b in Browser::ALL {
         assert!(!reg::exists(&p.hosts_key(b)));
     }
+}
+
+/// The ID in the manifest of the add-on for Firefox.
+fn id_of_the_firefox_add_on() -> String {
+    let m = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extension/manifest.firefox.json");
+    let m: serde_json::Value = serde_json::from_slice(&fs::read(m).unwrap()).unwrap();
+    let id = &m["browser_specific_settings"]["gecko"]["id"];
+    id.as_str().unwrap().to_owned()
+}
+
+#[test]
+fn firefox_has_a_host_file_and_a_key_of_its_own() {
+    let e = Env::new("firefox");
+    let more = format!("/D={}", e.dir.display());
+    let p = e.places();
+    // A setup without the add-on still connects Firefox when asked, but its guide leaves it out.
+    assert_eq!(e.setup(1, &[&more, "/BROWSERS=firefox"]), 0, "{}", e.log());
+    let json = e.dir.join(FIREFOX_HOST_FILE);
+    let key = reg::get_text(&p.host_key(Browser::Firefox), "").map(PathBuf::from);
+    assert_eq!(key, Some(json.clone()));
+    assert!(p
+        .host_key(Browser::Firefox)
+        .contains(r"Software\Mozilla\NativeMessagingHosts\"));
+    assert!(p.connected(Browser::Firefox, &e.dir) && !p.connected(Browser::Chrome, &e.dir));
+    let host: serde_json::Value = serde_json::from_slice(&fs::read(&json).unwrap()).unwrap();
+    assert_eq!(host["path"], e.dir.join(HOST_EXE).to_str().unwrap());
+    let ids = serde_json::json!([id_of_the_firefox_add_on()]);
+    assert_eq!(host["allowed_extensions"], ids);
+    assert_eq!(host.get("allowed_origins"), None);
+    let guide = fs::read_to_string(e.dir.join(GUIDE)).unwrap();
+    assert!(guide.contains("chrome://extensions") && !guide.contains("Firefox"));
+
+    // The update keeps the choice and has the add-on.
+    assert_eq!(e.setup(2, &[]), 0, "{}", e.log());
+    assert!(p.connected(Browser::Firefox, &e.dir) && !p.connected(Browser::Chrome, &e.dir));
+    assert!(e.dir.join(FIREFOX_XPI).is_file());
+    let guide = fs::read_to_string(e.dir.join(GUIDE)).unwrap();
+    assert!(guide.contains(FIREFOX_XPI) && guide.contains("Install Add-on From File"));
+    assert!(!guide.contains("chrome://extensions"));
+
+    assert_eq!(e.setup(2, &["/BROWSERS=firefox,chrome"]), 0, "{}", e.log());
+    let guide = fs::read_to_string(e.dir.join(GUIDE)).unwrap();
+    assert!(guide.contains(FIREFOX_XPI) && guide.contains("vivaldi://extensions"));
+    let chrome = reg::get_text(&p.host_key(Browser::Chrome), "").map(PathBuf::from);
+    assert_eq!(chrome, Some(e.dir.join(HOST_FILE)));
+
+    assert_eq!(e.uninstall(&[]), 0, "{}", e.log());
+    e.copy_is_gone();
+    for b in Browser::ALL {
+        assert!(!reg::exists(&p.hosts_key(b)), "{b:?}");
+    }
+    assert!(!e.dir.exists());
 }
 
 #[test]

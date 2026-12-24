@@ -23,6 +23,12 @@ pub struct Payload<'a> {
     pub files: Vec<(String, &'a [u8])>,
 }
 
+impl Payload<'_> {
+    pub fn has(&self, path: &str) -> bool {
+        self.files.iter().any(|f| f.0 == path)
+    }
+}
+
 pub fn sha256(b: &[u8]) -> String {
     let d = Sha256::digest(b);
     d.iter().map(|b| format!("{b:02x}")).collect()

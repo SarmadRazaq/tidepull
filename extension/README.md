@@ -1,7 +1,7 @@
 # Tidepull browser add-on
 
-Hands downloads from Chrome, Edge, Brave and other Chromium browsers (version 120 or later) to the
-Tidepull app, which shows its own window. Plain JavaScript, no build step, no libraries. The message
+Hands downloads from Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers (version 120 or
+later), and from Firefox (140 or later), to the Tidepull app, which shows its own window. Plain JavaScript, no build step, no libraries. The message
 format is in `docs/BROWSER.md`.
 
 ## Try it
@@ -10,6 +10,25 @@ format is in `docs/BROWSER.md`.
 2. Open the browser's extensions page, switch on Developer mode, choose "Load unpacked" and pick
    this folder. The ID must be `clpjlmjhljigfionkipgjlipjngpiggg`; the app accepts no other.
 3. Reload pages that were open before. Until then they have no video button, keys or link list.
+
+## Firefox
+
+The same files with `manifest.firefox.json` as the manifest; `scripts/firefox-addon.sh <folder>`
+puts them together.
+
+- To try it: `about:debugging` > This Firefox > Load Temporary Add-on, and pick the `manifest.json`
+  in that folder. It is gone when Firefox closes.
+- To keep it, Mozilla has to sign it, which needs an account at addons.mozilla.org. The script's
+  first lines show the command. `FIREFOX_XPI=<signed file> scripts/build-release.sh` then puts it
+  into the setup program, which offers Firefox only if it has that file.
+- Firefox cannot hold a download until the app has answered. The add-on pauses it, asks the app,
+  and then removes it from Firefox or lets it go on. If the server cannot continue a file, Firefox
+  starts it again from the beginning. A file that is complete before it can be paused stays in
+  Firefox, and so does every download while the app is known to be away.
+- A click with Alt held does nothing in Firefox itself, so choose another key there for "leave this
+  one to the browser".
+- It tells Firefox what it passes on: addresses of files and pages (`browsingActivity`) and the
+  cookies for them (`authenticationInfo`), to the app on the same computer only.
 
 ## Permissions
 
@@ -63,5 +82,6 @@ The add-on contacts no server. It never writes addresses or cookies to a log or 
 - `background.js` service worker; `content.js` runs in pages; `pages/` popup, settings, link list
 - `lib/rules.js` all decisions, without browser calls; `lib/native.js` the link to the app;
   `lib/sites.js` what is known about particular sites; `lib/browser.js` cookies, sending, opening the list
-- Tests are in `extension-tests/`: `node --test rules.test.js` and `node browser.test.js`;
+- Tests are in `extension-tests/`: `node --test rules.test.js`, `node browser.test.js` and, with
+  `TIDEPULL_FIREFOX` naming a `firefox.exe`, `node firefox.test.js`;
   `node live-any.test.js` tries real sites and needs the internet

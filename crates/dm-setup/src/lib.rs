@@ -28,6 +28,12 @@ pub const UNINSTALL_EXE: &str = "Uninstall.exe";
 pub const HOST_NAME: &str = "com.tidepull.host";
 pub const EXTENSION_ID: &str = "clpjlmjhljigfionkipgjlipjngpiggg";
 pub const GUIDE: &str = "browser-addon.html";
+pub const HOST_FILE: &str = "com.tidepull.host.json";
+pub const FIREFOX_HOST_FILE: &str = "com.tidepull.host.firefox.json";
+/// The ID in the Firefox add-on's manifest.
+pub const FIREFOX_ID: &str = "addon@tidepull";
+/// The Firefox add-on as signed by Mozilla. Only a setup built with one has it.
+pub const FIREFOX_XPI: &str = "tidepull-firefox.xpi";
 
 /// Exit codes, also written to the log.
 pub mod code {

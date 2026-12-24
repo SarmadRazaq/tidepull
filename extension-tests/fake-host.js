@@ -22,7 +22,7 @@ process.stdin.on('data', (d) => {
     if (mode.kind === 'die') process.exit(1);
     if (mode.kind === 'silent') return;
     const out = mode.kind === 'refuse' ? { v: 1, ok: false, error: mode.error ?? 'refused' }
-      : mode.kind === 'junk' ? { hello: 'x' } : { v: 1, ok: true, version: '0.3.1' };
+      : mode.kind === 'junk' ? { hello: 'x' } : { v: 1, ok: true, version: '0.4.0' };
     setTimeout(() => { log({ replied: out.ok }); reply(out); }, mode.delay ?? 0);
   }
 });

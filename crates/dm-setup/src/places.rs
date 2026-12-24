@@ -1,7 +1,7 @@
 //! Every place outside the install folder, so that tests can redirect all of them at once.
 use crate::args::Test;
 use crate::win::{known_folder, same_path};
-use crate::{reg, HOST_NAME, PRODUCT};
+use crate::{reg, FIREFOX_HOST_FILE, HOST_FILE, HOST_NAME, PRODUCT};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use windows_sys::Win32::UI::Shell::*;
@@ -15,43 +15,76 @@ pub enum Browser {
     Chrome,
     Edge,
     Brave,
+    Firefox,
     Chromium,
 }
 impl Browser {
-    pub const ALL: [Browser; 4] = [
+    pub const ALL: [Browser; 5] = [
         Browser::Chrome,
         Browser::Edge,
         Browser::Brave,
+        Browser::Firefox,
         Browser::Chromium,
     ];
     /// The ones setup offers. Chromium has no usual place to look for it.
-    pub const OFFERED: [Browser; 3] = [Browser::Chrome, Browser::Edge, Browser::Brave];
+    pub const OFFERED: [Browser; 4] = [
+        Browser::Chrome,
+        Browser::Edge,
+        Browser::Brave,
+        Browser::Firefox,
+    ];
     pub fn name(self) -> &'static str {
         match self {
             Browser::Chrome => "Chrome",
             Browser::Edge => "Edge",
             Browser::Brave => "Brave",
+            Browser::Firefox => "Firefox",
             Browser::Chromium => "Chromium",
+        }
+    }
+    /// Opera and Vivaldi look for the host where Chrome does, so they come with it.
+    pub fn label(self) -> &'static str {
+        match self {
+            Browser::Chrome => "Chrome, Opera, Vivaldi",
+            b => b.name(),
+        }
+    }
+    /// Firefox has an add-on and a host file of its own; all others share Chrome's.
+    pub fn is_firefox(self) -> bool {
+        self == Browser::Firefox
+    }
+    /// The file that tells the browser where the host is and which add-on may use it.
+    pub fn host_file(self) -> &'static str {
+        match self {
+            Browser::Firefox => FIREFOX_HOST_FILE,
+            _ => HOST_FILE,
         }
     }
     pub fn from_name(s: &str) -> Option<Browser> {
         let mut all = Browser::ALL.into_iter();
         all.find(|b| b.name().eq_ignore_ascii_case(s))
     }
-    /// What to type in the address bar for the page where add-ons are added.
-    pub fn page(self) -> &'static str {
+    /// Each browser's name and what to type in its address bar for the page where add-ons are added.
+    pub fn pages(self) -> &'static [(&'static str, &'static str)] {
         match self {
-            Browser::Edge => "edge://extensions",
-            Browser::Brave => "brave://extensions",
-            _ => "chrome://extensions",
+            Browser::Chrome => &[
+                ("Chrome", "chrome://extensions"),
+                ("Opera", "opera://extensions"),
+                ("Vivaldi", "vivaldi://extensions"),
+            ],
+            Browser::Edge => &[("Edge", "edge://extensions")],
+            Browser::Brave => &[("Brave", "brave://extensions")],
+            Browser::Firefox => &[("Firefox", "about:addons")],
+            Browser::Chromium => &[("Chromium", "chrome://extensions")],
         }
     }
-    fn exe(self) -> &'static str {
+    fn exes(self) -> &'static [&'static str] {
         match self {
-            Browser::Chrome => "chrome.exe",
-            Browser::Edge => "msedge.exe",
-            Browser::Brave => "brave.exe",
-            Browser::Chromium => "chromium.exe",
+            Browser::Chrome => &["chrome.exe", "opera.exe", "vivaldi.exe"],
+            Browser::Edge => &["msedge.exe"],
+            Browser::Brave => &["brave.exe"],
+            Browser::Firefox => &["firefox.exe"],
+            Browser::Chromium => &["chromium.exe"],
         }
     }
     fn vendor(self) -> &'static str {
@@ -59,6 +92,7 @@ impl Browser {
             Browser::Chrome => r"Google\Chrome",
             Browser::Edge => r"Microsoft\Edge",
             Browser::Brave => r"BraveSoftware\Brave-Browser",
+            Browser::Firefox => "Mozilla",
             Browser::Chromium => "Chromium",
         }
     }
@@ -121,7 +155,10 @@ impl Places {
         format!(r"{}\{HOST_NAME}", self.hosts_key(b))
     }
     pub fn present(&self, b: Browser) -> bool {
-        let k = format!(r"Microsoft\Windows\CurrentVersion\App Paths\{}", b.exe());
+        b.exes().iter().any(|e| self.has_program(e))
+    }
+    fn has_program(&self, exe: &str) -> bool {
+        let k = format!(r"Microsoft\Windows\CurrentVersion\App Paths\{exe}");
         let user = reg::get_text(&self.key(&k), "");
         let all = || match self.test {
             Some(_) => None,
@@ -133,7 +170,7 @@ impl Places {
     /// The browser is registered with the host of the installation in `dir`.
     pub fn connected(&self, b: Browser, dir: &Path) -> bool {
         let v = reg::get_text(&self.host_key(b), "");
-        v.is_some_and(|v| same_path(Path::new(&v), &dir.join(format!("{HOST_NAME}.json"))))
+        v.is_some_and(|v| same_path(Path::new(&v), &dir.join(b.host_file())))
     }
     /// Desktop and Start menu, each with a second name for when the first one is taken.
     pub fn shortcuts(&self) -> [[PathBuf; 2]; 2] {

@@ -307,3 +307,29 @@ test('streams: nonsense from a page is harmless', () => {
   const s = log([['/one.m3u8', 1 * SEC]]);
   for (const m of [5, 'x', {}, { settled: 'x' }, { settled: [null, [1], ['a', 'b'], [NaN, 1]] }, { settled: [[1e400, 5, true]] }, { pending: 'yes', load: {} }]) assert.ok(got(s, m).length <= 5);
 });
+
+test('a download with one address only is matched to the request that started or ended there', () => {
+  const log = new R.RequestLog();
+  log.note({ requestId: '1', url: 'https://a.test/get', method: 'GET', type: 'main_frame', tabId: 3 }, 1000);
+  log.note({ requestId: '1', url: 'https://cdn.test/file.zip', method: 'GET', type: 'main_frame', tabId: 3, responseHeaders: [] }, 1001);
+  log.note({ requestId: '2', url: 'https://a.test/form', method: 'POST', type: 'main_frame', tabId: 3, responseHeaders: [] }, 1002);
+  assert.equal(log.findEither('https://a.test/get', 1100).urls.length, 2);
+  assert.equal(log.findEither('https://cdn.test/file.zip', 1100).tabId, 3);
+  assert.equal(log.findEither('https://a.test/form', 1100).safe, false);
+  assert.equal(log.findEither('https://other.test/', 1100), null);
+  assert.equal(log.findEither('https://a.test/get', 1000 + 200_000), null);
+});
+
+test('the manifest for Firefox differs from the other one only where Firefox needs it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (n) => JSON.parse(readFileSync(new URL(`../extension/${n}`, import.meta.url), 'utf8'));
+  const chrome = read('manifest.json');
+  const firefox = read('manifest.firefox.json');
+  const { browser_specific_settings: own, background, ...rest } = firefox;
+  const { key, minimum_chrome_version: min, background: worker, ...same } = chrome;
+  assert.deepEqual(rest, same);
+  assert.ok(key && min);
+  assert.deepEqual(background, { scripts: [worker.service_worker], type: worker.type });
+  assert.match(own.gecko.id, /^[a-z0-9-._]*@[a-z0-9-._]+$/);
+  assert.deepEqual(own.gecko.data_collection_permissions.required, ['browsingActivity', 'authenticationInfo']);
+});

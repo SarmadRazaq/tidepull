@@ -611,14 +611,20 @@ pub fn install(p: Places, pay: Payload<'static>, c: Choices, log: Arc<Log>) -> R
     )
 }
 impl Install {
+    /// With the position in `Browser::OFFERED`. Firefox only if this setup has its add-on.
+    fn offered(&self) -> impl Iterator<Item = (usize, Browser)> + '_ {
+        let all = Browser::OFFERED.into_iter().enumerate();
+        all.filter(|(_, b)| !b.is_firefox() || self.payload.has(FIREFOX_XPI))
+    }
     fn browsers(&self, u: &Ui) -> Vec<Browser> {
-        let offered = Browser::OFFERED.iter().enumerate();
-        let ticked = offered.filter(|(i, _)| u.ticked(id::BROWSER + *i as i32));
-        let mut v: Vec<Browser> = ticked.map(|(_, b)| *b).collect();
-        // Not on the page, so it stays as it is.
-        if self.first.browsers.contains(&Browser::Chromium) {
-            v.push(Browser::Chromium);
-        }
+        let ticked = self
+            .offered()
+            .filter(|(i, _)| u.ticked(id::BROWSER + *i as i32));
+        let mut v: Vec<Browser> = ticked.map(|(_, b)| b).collect();
+        // Not on the page, so they stay as they are.
+        let on_page: Vec<Browser> = self.offered().map(|(_, b)| b).collect();
+        let was = self.first.browsers.iter();
+        v.extend(was.filter(|b| !on_page.contains(b)));
         v
     }
 }
@@ -675,17 +681,21 @@ impl Task for Install {
                 "Start Tidepull when I si&gn in to Windows",
                 (10, 109, 270, 10),
             ),
-            label(s, -1, "Connect to:", (10, 127, 270, 10)),
+            label(s, -1, "Connect to:", (10, 124, 270, 10)),
         ];
-        for (i, b) in Browser::OFFERED.into_iter().enumerate() {
+        // Two in a row; the first name is a long one.
+        for (n, (i, b)) in self.offered().enumerate() {
             let found = if self.places.present(b) {
                 ""
             } else {
                 " (not found)"
             };
-            let r = (10 + 90 * i as i32, 139, 86, 10);
-            let t = format!("&{}{found}", b.name());
-            v.push(check(s, id::BROWSER + i as i32, &t, r));
+            let (x, y) = (10 + 150 * (n as i32 % 2), 135 + 12 * (n as i32 / 2));
+            let t = match b {
+                Browser::Firefox => format!("Firefo&x{found}"),
+                b => format!("&{}{found}", b.label()),
+            };
+            v.push(check(s, id::BROWSER + i as i32, &t, (x, y, 146, 10)));
         }
         v.extend([
             label(
@@ -693,7 +703,7 @@ impl Task for Install {
                 -1,
                 "Each browser also needs Tidepull's add-on. Browsers let only you add it; the \
                  last page can show you how.",
-                (10, 153, 270, 20),
+                (10, 162, 270, 20),
             ),
             para(Page::Done, id::TEXT, "", (10, 42, 270, 62)),
             check(Page::Done, id::RUN, "&Start Tidepull", (10, 112, 270, 10)),
@@ -717,8 +727,8 @@ impl Task for Install {
         u.tick(id::DESKTOP, c.desktop);
         u.tick(id::START_MENU, c.start_menu);
         u.tick(id::LOGIN, c.autostart);
-        for (i, b) in Browser::OFFERED.iter().enumerate() {
-            u.tick(id::BROWSER + i as i32, c.browsers.contains(b));
+        for (i, b) in self.offered() {
+            u.tick(id::BROWSER + i as i32, c.browsers.contains(&b));
         }
         u.tick(id::RUN, true);
     }
@@ -750,7 +760,7 @@ impl Task for Install {
             let text = match c.browsers.as_slice() {
                 [] => "No browser was connected. You can run Setup again to do that.".to_owned(),
                 b => {
-                    let names: Vec<&str> = b.iter().map(|b| b.name()).collect();
+                    let names: Vec<&str> = b.iter().map(|b| b.label()).collect();
                     let names = match names.split_last() {
                         Some((l, r)) if !r.is_empty() => format!("{} and {l}", r.join(", ")),
                         _ => names.concat(),

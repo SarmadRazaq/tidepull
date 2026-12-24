@@ -12,8 +12,9 @@ const LATE_WINDOW = 30_000;
 const HOST_CODES = ['bad_request', 'not_installed', 'no_answer', 'closing', 'refused'];
 
 function connectError(text = '') {
-  if (/not found/i.test(text)) return 'host_missing';
-  if (/forbidden/i.test(text)) return 'host_forbidden';
+  // The second wording of each is Firefox's.
+  if (/not found|no such native application/i.test(text)) return 'host_missing';
+  if (/forbidden|not permitted/i.test(text)) return 'host_forbidden';
   return 'host_failed';
 }
 
@@ -52,8 +53,9 @@ export function request(body, { timeout = ADD_TIMEOUT, onLate } = {}) {
         if (reply.ok) onLate?.();
       } else finish(reply);
     });
-    port.onDisconnect.addListener(() => {
-      const text = chrome.runtime.lastError?.message;
+    port.onDisconnect.addListener((p) => {
+      // Firefox puts the reason on the port.
+      const text = chrome.runtime.lastError?.message ?? p?.error?.message;
       finish({ ok: false, error: connectError(text) });
     });
     timer = setTimeout(() => {

@@ -483,8 +483,12 @@ fn steps(
 
     // Everything is written next to the old files first; that is what takes time and space.
     let extra = [
-        (format!("{HOST_NAME}.json"), host_json(dir)),
-        (GUIDE.to_owned(), guide(dir, &c.browsers)),
+        (HOST_FILE.to_owned(), host_json(dir)),
+        (FIREFOX_HOST_FILE.to_owned(), firefox_host_json(dir)),
+        (
+            GUIDE.to_owned(),
+            guide(dir, &c.browsers, pay.has(FIREFOX_XPI)),
+        ),
     ];
     let mut files: Vec<(&str, &[u8])> = pay.files.iter().map(|f| (&*f.0, f.1)).collect();
     files.extend(extra.iter().map(|f| (&*f.0, f.1.as_bytes())));
@@ -627,7 +631,7 @@ fn steps(
 
     for b in Browser::ALL {
         if c.browsers.contains(&b) {
-            let path = dir.join(format!("{HOST_NAME}.json"));
+            let path = dir.join(b.host_file());
             let v = [("", Value::text(&path.to_string_lossy()))];
             j.key(p.host_key(b), Some(&v))?;
         } else if p.connected(b, dir) {
@@ -720,31 +724,63 @@ fn no_links(dir: &Path, rel: &str) -> bool {
     })
 }
 
-pub fn host_json(dir: &Path) -> String {
+fn host(dir: &Path, who: &str, allowed: String) -> String {
     let v = serde_json::json!({
         "name": HOST_NAME,
         "description": "Hands downloads from the browser to Tidepull",
         "path": dir.join(HOST_EXE).to_string_lossy(),
         "type": "stdio",
-        "allowed_origins": [format!("chrome-extension://{EXTENSION_ID}/")],
+        who: [allowed],
     });
     serde_json::to_string_pretty(&v).expect("plain data")
+}
+pub fn host_json(dir: &Path) -> String {
+    let origin = format!("chrome-extension://{EXTENSION_ID}/");
+    host(dir, "allowed_origins", origin)
+}
+/// Firefox names add-ons in its own way and refuses a file with Chrome's.
+pub fn firefox_host_json(dir: &Path) -> String {
+    host(dir, "allowed_extensions", FIREFOX_ID.to_owned())
 }
 fn escape(s: &str) -> String {
     let s = s.replace('&', "&amp;").replace('<', "&lt;");
     s.replace('>', "&gt;").replace('"', "&quot;")
 }
-pub fn guide(dir: &Path, browsers: &[Browser]) -> String {
+/// `xpi`: this setup has the add-on for Firefox. Without it Firefox is left out, because Firefox
+/// takes no add-on that Mozilla has not signed.
+pub fn guide(dir: &Path, browsers: &[Browser], xpi: bool) -> String {
     let some = match browsers {
         [] => &Browser::OFFERED[..],
         b => b,
     };
+    let firefox = xpi && some.iter().any(|b| b.is_firefox());
+    // Firefox alone, in a setup without its add-on: the other browsers are better than nothing.
+    let some = match some {
+        [Browser::Firefox] if !xpi => &Browser::OFFERED[..],
+        s => s,
+    };
     let pages: String = some
         .iter()
-        .map(|b| format!("<li>{}: <code>{}</code></li>", b.name(), b.page()))
+        .filter(|b| !b.is_firefox())
+        .flat_map(|b| b.pages())
+        .map(|(name, page)| format!("<li>{name}: <code>{page}</code></li>"))
         .collect();
-    let folder = escape(&dir.join("extension").to_string_lossy());
-    include_str!("guide.html")
-        .replace("{PAGES}", &pages)
-        .replace("{FOLDER}", &folder)
+    let mut body = String::new();
+    if !pages.is_empty() {
+        let folder = escape(&dir.join("extension").to_string_lossy());
+        let t = include_str!("guide-chromium.html");
+        let head = if firefox {
+            "<h2>Chrome, Edge, Brave, Opera and Vivaldi</h2>"
+        } else {
+            ""
+        };
+        body += head;
+        body += &t.replace("{PAGES}", &pages).replace("{FOLDER}", &folder);
+    }
+    if firefox {
+        let file = escape(&dir.join(FIREFOX_XPI).to_string_lossy());
+        let t = include_str!("guide-firefox.html");
+        body += &t.replace("{FILE}", &file);
+    }
+    include_str!("guide.html").replace("{BODY}", &body)
 }

@@ -69,7 +69,8 @@ export const files = () => (existsSync(DOWNLOADS) ? readdirSync(DOWNLOADS) : [])
 // ---- Web site ----
 export const hits = [];
 export const FILE = Buffer.alloc(300_000, 7);
-export async function startSite() {
+/** `trickle`: files arrive in two halves this many ms apart, for a browser that cannot hold a download. */
+export async function startSite({ trickle = 0 } = {}) {
   const wav = Buffer.alloc(44 + 8000);
   wav.write('RIFF', 0); wav.writeUInt32LE(36 + 8000, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
   wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28);
@@ -78,7 +79,13 @@ export async function startSite() {
     const u = new URL(req.url, 'http://x');
     hits.push({ method: req.method, path: u.pathname, cookie: req.headers.cookie ?? '', referer: req.headers.referer ?? '' });
     const html = (b, h = {}) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...h }); res.end(b); };
-    const file = (h = {}) => { res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': FILE.length, ...h }); res.end(FILE); };
+    const file = (h = {}) => {
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': FILE.length, ...h });
+      if (!trickle) { res.end(FILE); return; }
+      res.write(FILE.subarray(0, FILE.length / 2));
+      const t = setTimeout(() => res.end(FILE.subarray(FILE.length / 2)), trickle);
+      res.on('close', () => clearTimeout(t));
+    };
     const p = u.pathname;
     if (p === '/page') {
       const cross = `http://localhost:${server.address().port}`;

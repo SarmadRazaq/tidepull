@@ -323,7 +323,10 @@
     root.append(style, bar);
     // Notices also a cover that lets the mouse through.
     seer = new IntersectionObserver((all) => {
-      seen = all.at(-1).isVisible;
+      const last = all.at(-1);
+      // Firefox cannot tell whether something covers the button, only whether it is in view;
+      // reachable() still notices a cover that takes the click.
+      seen = typeof last.isVisible === 'boolean' && 'trackVisibility' in seer ? last.isVisible : last.isIntersecting;
       if (!target || busy) return;
       place();
       if (target) reveal(usable());

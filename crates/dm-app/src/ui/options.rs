@@ -162,13 +162,13 @@ fn browsers_template() -> Template {
     head("Downloads from your browser")
         .label(
             -1,
-            "The Tidepull add-on hands downloads over from Chrome, Edge and Brave. Browsers do not let programs add it, so please do this once in each browser you use:",
+            "The Tidepull add-on hands downloads over from Chrome, Edge, Brave, Opera and Vivaldi. Browsers do not let programs add it, so please do this once in each browser you use:",
             (7, 34, 256, 27),
         )
         .label(-1, "1.", (7, 66, 10, 9))
         .label(
             -1,
-            "Open the browser's extensions page: type chrome://extensions, edge://extensions or brave://extensions into the address bar.",
+            "Open the browser's extensions page: type chrome://extensions into the address bar, with the browser's own name in place of \"chrome\".",
             (19, 66, 244, 18),
         )
         .label(-1, "2.", (7, 89, 10, 9))
@@ -182,6 +182,7 @@ fn browsers_template() -> Template {
         .edit(10, ES_READONLY as u32, (19, 114, 244, 14))
         .button(11, "&Open add-on folder", (19, 132, 84, 14))
         .button(12, "&Copy folder path", (109, 132, 84, 14))
+        .button(14, "Fi&refox...", (199, 132, 64, 14))
         .para(13, (19, 151, 244, 18))
         .label(
             -1,
@@ -737,6 +738,13 @@ fn addon_folder() -> PathBuf {
     let exe = std::env::current_exe().unwrap_or_default();
     exe.with_file_name("extension")
 }
+fn firefox_addon() -> PathBuf {
+    addon_folder().with_file_name("tidepull-firefox.xpi")
+}
+/// Setup's page with the steps for every browser.
+fn guide() -> PathBuf {
+    addon_folder().with_file_name("browser-addon.html")
+}
 impl Dialog for Browsers {
     fn template(&self) -> Template {
         browsers_template()
@@ -752,10 +760,14 @@ impl Dialog for Browsers {
             let t = "This folder is missing or incomplete. Install Tidepull again to get it back.";
             w.set(13, t);
         }
+        // Firefox takes its add-on from a file that only some setups bring along.
+        w.item(14)
+            .show(firefox_addon().is_file() && guide().is_file());
     }
     fn command(&self, w: Wnd, id: i32, _: u32) {
         match id {
             11 => shell::open_folder(addon_folder().join("manifest.json")),
+            14 => shell::open_file(guide()),
             12 if app().no_clipboard => eprintln!("no-clipboard: would copy {:?}", w.get(10)),
             12 => {
                 let ok = clipboard::set_text(w, &w.get(10));
