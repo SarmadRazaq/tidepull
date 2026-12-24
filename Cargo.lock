@@ -125,7 +125,7 @@ dependencies = [
 
 [[package]]
 name = "dm-api"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -134,7 +134,7 @@ dependencies = [
 
 [[package]]
 name = "dm-app"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "dm-api",
  "dm-engine",
@@ -148,7 +148,7 @@ dependencies = [
 
 [[package]]
 name = "dm-engine"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "dm-api",
  "dm-testserver",
@@ -166,7 +166,7 @@ dependencies = [
 
 [[package]]
 name = "dm-host"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "dm-api",
  "serde",
@@ -176,7 +176,7 @@ dependencies = [
 
 [[package]]
 name = "dm-setup"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "embed-manifest",
  "serde",
@@ -187,7 +187,7 @@ dependencies = [
 
 [[package]]
 name = "dm-testserver"
-version = "0.3.0"
+version = "0.3.1"
 
 [[package]]
 name = "embed-manifest"

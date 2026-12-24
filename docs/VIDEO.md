@@ -1,8 +1,8 @@
 # Videos from streaming sites
 
 The site's player gets its video in pieces, so there is no file to hand over. The add-on sends the
-page's address, the app asks for a quality, and the engine runs `yt-dlp.exe`, then itself `ffmpeg.exe` to
-join picture and sound (`join.rs`; yt-dlp never gets ffmpeg), as one ordinary entry of the list. Types: `dm-api`, `Video*`.
+page's address, the app asks for a quality, and the engine runs `yt-dlp.exe`, then joins picture
+and sound (`join.rs`; yt-dlp never gets ffmpeg), as one ordinary entry of the list. Types: `dm-api`, `Video*`.
 
 Measured on 2026-12-23 with yt-dlp 2026.12.12: qualities known after about 5 s; stop, resume and
 join work. `yt-dlp.exe` starts itself a second time: killing only the first process leaves the other
@@ -43,7 +43,12 @@ Undecided windows at exit: lost is acceptable, nothing was cancelled in the brow
   careful move (no overwriting, numbered names). Page and streams in the state sealed by DPAPI.
 - Choices: one per height, best first. Up to 1080p prefer H.264 + AAC in MP4, above that the best in
   MP4 or MKV; plain https before playlists; then sound only (M4A). Without ffmpeg only formats that need
-  no joining. Default: the best up to 1080p.
+  no joining or that `mux.rs` can join. Default: the best up to 1080p.
+- Joining: with `ffmpeg.exe` if there is one, else with `mux.rs`, so that no PC needs another program
+  for YouTube. It makes an MP4 of H.264, AV1 or VP9 (also from WebM) and AAC; it cannot do playlists (HLS),
+  whose pieces may be TS. Compared on 2026-12-24 with ffmpeg 9.0.2 on a film of 635 s (formats 135, 299,
+  303 and 400 with 140): every packet and all times are the same; for AV1, ffmpeg leaves out a 2-byte
+  marker per picture. To repeat: `given_files` in `mux.rs`.
 - Resume: the same format ids; if they are gone, start again at the same height.
 - Status: Connecting, Downloading (bytes over all parts, never going back), Assembling, Complete. The
   usual retries, queues, schedule, speed limit (`-r`), proxy.

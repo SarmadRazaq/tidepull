@@ -342,7 +342,7 @@ test('popup: connection, site switch, open, missing app', async () => {
     return p;
   };
   let p = await show();
-  await L.until('connected', () => p.eval('headline.textContent==="Connected to Tidepull 0.3.0"'));
+  await L.until('connected', () => p.eval('headline.textContent==="Connected to Tidepull 0.3.1"'));
   assert.equal(await p.eval('siteLabel.textContent'), 'On 127.0.0.1');
   await p.shot(join(SHOTS, 'popup.png'));
   await p.eval('site.click()');

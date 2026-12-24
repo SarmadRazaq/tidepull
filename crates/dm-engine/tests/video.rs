@@ -633,15 +633,16 @@ fn streams_when_the_page_gives_nothing() {
 #[test]
 fn missing_programs() {
     let v = Video::new(json!({"info": info()}));
+    let labels = |i: VideoInfo| i.choices.into_iter().map(|c| c.label).collect::<Vec<_>>();
+    let with = labels(v.probe(v.page()).unwrap());
     let none = v.tools().join("not-there.exe");
     v.r.close();
     v.r.video.borrow_mut().ffmpeg = Some(none.clone());
     v.r.open();
-    let i = v.probe(v.page()).unwrap();
-    let labels: Vec<&str> = i.choices.iter().map(|c| &*c.label).collect();
-    assert_eq!(labels, ["360p MP4", "Sound only M4A"]);
+    // What the sites usually send can be joined without it.
+    assert_eq!(labels(v.probe(v.page()).unwrap()), with);
     let from = v.r.mark();
-    let id = v.add(BOTH);
+    let id = v.add("1|0|1080@60|mkv|299+140");
     assert_eq!(v.r.failed(from, id), failed(VideoError::FfmpegMissing));
 
     v.r.close();

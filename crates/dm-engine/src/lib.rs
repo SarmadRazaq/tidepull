@@ -14,6 +14,7 @@ mod http;
 mod join;
 mod limiter;
 mod manager;
+mod mux;
 mod probe;
 mod proc;
 mod queue;

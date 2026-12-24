@@ -998,3 +998,33 @@ fn youtube() {
     assert!((secs - 635.0).abs() < 2.0, "{secs}");
     decodes(&file);
 }
+
+/// A PC with neither ffmpeg nor Node. Goes to the internet: run it rarely.
+#[test]
+#[ignore = "asks youtube.com"]
+fn youtube_with_nothing_installed() {
+    let v = Real::new();
+    v.r.close();
+    let none = v.r.dir.path().join("tools").join("not-there.exe");
+    v.r.video.borrow_mut().ffmpeg = Some(none.clone());
+    v.r.video.borrow_mut().node = Some(none);
+    v.r.open();
+    let url = "https://www.youtube.com/watch?v=aqz-KE-bpKQ".to_string();
+    let i = v.probe(url.clone()).unwrap();
+    let labels: Vec<&str> = i.choices.iter().map(|c| &*c.label).collect();
+    println!("{labels:?}");
+    for q in ["2160p", "1440p", "1080p", "720p", "480p", "360p"] {
+        assert!(labels.iter().any(|l| l.starts_with(q)), "{q}");
+    }
+    assert!(i.choices[i.default_choice].label.starts_with("1080p"));
+    let c = i.choices.iter().find(|c| c.label.starts_with("480p"));
+    let from = v.r.mark();
+    let id = v.add(url, c.unwrap(), StartMode::Now);
+    v.complete(from, id);
+    let file = v.r.out().join("film.mp4");
+    let streams = probe_file(&file, "stream=codec_name,height");
+    assert_eq!(streams, ["h264,480", "aac"]);
+    let secs: f64 = probe_file(&file, "format=duration")[0].parse().unwrap();
+    assert!((secs - 635.0).abs() < 2.0, "{secs}");
+    decodes(&file);
+}

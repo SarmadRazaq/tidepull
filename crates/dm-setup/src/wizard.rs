@@ -747,7 +747,7 @@ impl Task for Install {
             let close = || app::close(&c.dir, Duration::from_secs(60), &log, &|| true);
             let progress = |n: u32| r.post(WM_PROGRESS, n as usize);
             install::install(&p, &pay, &c, &log, &close, &progress)?;
-            let mut text = match c.browsers.as_slice() {
+            let text = match c.browsers.as_slice() {
                 [] => "No browser was connected. You can run Setup again to do that.".to_owned(),
                 b => {
                     let names: Vec<&str> = b.iter().map(|b| b.name()).collect();
@@ -762,10 +762,6 @@ impl Task for Install {
                     )
                 }
             };
-            if !p.has_ffmpeg(&c.dir) {
-                text += "\n\nffmpeg was not found on this PC. Without it, videos from streaming \
-                         sites come only in the qualities that need no joining.";
-            }
             Ok(text)
         });
         Some((dir, job))

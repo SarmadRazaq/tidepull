@@ -198,6 +198,8 @@ struct Good {
     fps: u64,
     sdr: bool,
     https: bool,
+    /// From a playlist (HLS), whose pieces can be of another kind than the name says.
+    hls: bool,
     /// Bits per second / 1000.
     rate: u64,
     size: Option<u64>,
@@ -261,6 +263,7 @@ fn check(f: &Format, duration: Option<u64>) -> Option<Good> {
         fps,
         sdr: range.is_empty() || range == "SDR",
         https,
+        hls: text(&f.protocol).starts_with("m3u8"),
         rate,
         size: exact.or_else(guess),
         estimate: exact.is_none(),
@@ -277,6 +280,11 @@ impl Good {
     fn aac(&self) -> bool {
         let mp4 = self.ext == "m4a" || self.ext == "mp4";
         mp4 && (self.acodec.is_empty() || self.acodec.starts_with("mp4a"))
+    }
+    /// Can `mux.rs` put these into one MP4?
+    fn joins_with(&self, sound: &Good) -> bool {
+        let vp9 = self.ext == "webm" && self.codec() == 3;
+        sound.aac() && !sound.hls && !self.hls && (self.ext == "mp4" || vp9)
     }
     /// The newer, the better the picture for its size. H.265 needs an extra on Windows.
     fn codec(&self) -> u8 {
@@ -297,7 +305,7 @@ fn best_sound(all: &[Good]) -> Option<&Good> {
         .max_by_key(|f| (f.aac(), f.language, f.calm, f.https, f.stereo, f.rate))
 }
 
-fn best_picture(all: &[Good], height: u32, sound: Option<&Good>) -> Option<Found> {
+fn best_picture(all: &[Good], height: u32, sound: Option<&Good>, ffmpeg: bool) -> Option<Found> {
     let level = |k: Kind| match k {
         Kind::Quality(h, _) => h,
         _ => 0,
@@ -309,6 +317,9 @@ fn best_picture(all: &[Good], height: u32, sound: Option<&Good>) -> Option<Found
                 return Some((f, None, &*f.ext));
             }
             let s = sound?;
+            if !ffmpeg {
+                return f.joins_with(s).then_some((f, Some(s), "mp4"));
+            }
             let mp4 = s.aac() && f.ext == "mp4" && f.codec() != 3;
             Some((f, Some(s), if mp4 { "mp4" } else { "mkv" }))
         })
@@ -366,10 +377,9 @@ fn choices(formats: &[Format], duration: Option<u64>, ffmpeg: bool) -> Vec<Found
         // Of unknown height is of interest only if there is nothing else.
         heights.retain(|h| *h > 0);
     }
-    let join = sound.filter(|_| ffmpeg);
     let mut out: Vec<Found> = heights
         .into_iter()
-        .filter_map(|h| best_picture(&all, h, join))
+        .filter_map(|h| best_picture(&all, h, sound, ffmpeg))
         .collect();
     out.extend(sound.map(|s| Found {
         choice: Choice {
@@ -481,7 +491,37 @@ mod tests {
             assert_eq!(Choice::parse(&f.choice.key()), Some(f.choice.clone()));
         }
         let v = read(YOUTUBE.as_bytes(), false).unwrap();
-        assert_eq!(show(&v.found), ["360p MP4 18", "Sound only M4A 140"]);
+        // Without ffmpeg the same: all of these can be joined here.
+        let all = read(YOUTUBE.as_bytes(), true).unwrap();
+        assert_eq!(show(&v.found), show(&all.found));
+    }
+
+    #[test]
+    fn joined_without_ffmpeg() {
+        let f = |id: &str, ext: &str, codec: &str, protocol: &str| {
+            json!({"format_id": id, "ext": ext, "vcodec": codec, "acodec": "none", "height": 1440,
+                "protocol": protocol})
+        };
+        let aac = json!({"format_id": "a", "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2",
+            "protocol": "https"});
+        let vp9 = f("v", "webm", "vp9", "https");
+        let v = json!([vp9, f("p", "mp4", "vp09.00.50.08", "m3u8_native"), aac]);
+        assert_eq!(get(v.clone(), true).unwrap()[0], "1440p MKV v+a");
+        assert_eq!(get(v, false).unwrap()[0], "1440p MP4 v+a");
+        let v = json!([f("d", "mp4", "avc1", "http_dash_segments"), aac]);
+        assert_eq!(get(v, false).unwrap()[0], "1440p MP4 d+a");
+        for no in [
+            f("p", "mp4", "avc1", "m3u8_native"),
+            f("8", "webm", "vp8", "https"),
+        ] {
+            let r = get(json!([no, aac]), false);
+            assert_eq!(r, Err(VideoError::FfmpegMissing));
+        }
+        // Only sound that fits.
+        let opus = json!({"format_id": "o", "ext": "webm", "vcodec": "none", "acodec": "opus",
+            "protocol": "https"});
+        let r = get(json!([vp9, opus]), false);
+        assert_eq!(r, Err(VideoError::FfmpegMissing));
     }
 
     #[test]

@@ -32,8 +32,8 @@ Electron and no web view.
 The installer is not signed, so Windows may show a "Windows protected your PC" warning. You can compare
 the file with `SHA256SUMS.txt` in the release, or build it yourself.
 
-Tidepull needs 64-bit Windows and has only been tried on Windows 11. For videos in higher qualities, install
-[ffmpeg](https://ffmpeg.org/); for YouTube, [Node.js](https://nodejs.org/) helps too.
+Tidepull needs 64-bit Windows and has only been tried on Windows 11. Videos from YouTube need
+nothing else. A few other sites send picture and sound in a way that needs [ffmpeg](https://ffmpeg.org/).
 
 ## Limits
 

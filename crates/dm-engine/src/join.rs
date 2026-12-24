@@ -1,4 +1,5 @@
-//! Puts picture and sound into one file with ffmpeg, which never sees anything but the parts.
+//! Puts picture and sound into one file: with ffmpeg if there is one, else with `mux.rs`, which
+//! knows the usual kinds. ffmpeg never sees anything but the parts.
 //!
 //! ffmpeg guesses what a file is from its content, and some kinds (DASH, HLS, concat lists)
 //! name other files or addresses that it then opens. What a site sends must not get that far.
@@ -8,6 +9,7 @@
 //! Nor is the result taken on trust: it may not grow far beyond its parts, and ffmpeg lists
 //! every packet it writes, so that a missing picture or sound does not go unnoticed.
 use crate::formats::{known_ext, Choice, Kind};
+use crate::mux;
 use crate::proc;
 use crate::store::{remove_if_there, Ready};
 use crate::util::{disk_err, lock};
@@ -205,6 +207,7 @@ enum Ran {
     Done(Vec<Stream>),
     Stopped,
     TooLarge,
+    Damaged,
 }
 
 /// Packets written for one stream, from ffmpeg's "framecrc" list.
@@ -217,6 +220,14 @@ struct Stream {
     last: i64,
 }
 impl Stream {
+    fn lasting(secs: f64) -> Stream {
+        Stream {
+            unit: 0.001,
+            bytes: 1,
+            first: Some(0),
+            last: (secs * 1000.0) as i64,
+        }
+    }
     fn secs(&self) -> f64 {
         let first = self.first.unwrap_or(self.last);
         self.last.saturating_sub(first) as f64 * self.unit
@@ -361,23 +372,31 @@ pub fn join(
             Container::Mp4 => fragmented(&dir.join(&first.name)).unwrap_or(false),
             _ => false,
         };
-        if !odd || ffmpeg.is_none() || !matches!(format, "mp4" | "mov") {
+        if !odd || !matches!(format, "mp4" | "mov") {
             return whole(first);
         }
     }
-    let ffmpeg = ffmpeg.ok_or(EngineError::Video(VideoError::FfmpegMissing))?;
     let total: u64 = parts.iter().map(|p| p.len).sum();
     let limit = total.saturating_add(total / 10).saturating_add(MARGIN);
     if crate::winfs::free_space(dir).is_some_and(|f| f < limit) {
         return Err(EngineError::DiskFull);
     }
-    let args = arguments(&known, choice.kind == Kind::Sound, format, limit);
+    let sound_only = choice.kind == Kind::Sound;
     // Dropped after ffmpeg is gone, whatever happens.
     let _unfinished = Unfinished(&out);
-    let streams = match run(dir, ffmpeg, &args, limit, stop) {
+    let ran = match ffmpeg {
+        Some(exe) => {
+            let args = arguments(&known, sound_only, format, limit);
+            run(dir, exe, &args, limit, stop)
+        }
+        None => own(dir, &known, sound_only, format, stop),
+    };
+    let streams = match ran {
         Ok(Ran::Done(s)) => s,
         Ok(Ran::Stopped) => return Ok(Joined::Stopped),
+        Ok(Ran::Damaged) if !rest.is_empty() => return Ok(Joined::Refused(DAMAGED)),
         // It can be played as it is.
+        Ok(Ran::Damaged) => return whole(first),
         Ok(Ran::TooLarge) | Err(EngineError::Video(_)) if rest.is_empty() => return whole(first),
         Ok(Ran::TooLarge) => return Ok(Joined::Refused(DAMAGED)),
         Err(e) => return Err(e),
@@ -403,6 +422,41 @@ pub fn join(
     match end().map_err(|e| disk_err(&e))? {
         0 => Err(failed("ffmpeg left an empty file")),
         len => Ok(Joined::Done(Ready { name, len })),
+    }
+}
+
+/// Without ffmpeg.
+fn own(
+    dir: &Path,
+    parts: &[(&Ready, Container)],
+    sound_only: bool,
+    format: &str,
+    stop: &dyn Fn() -> bool,
+) -> Result<Ran, EngineError> {
+    let missing = Err(EngineError::Video(VideoError::FfmpegMissing));
+    let known = |c: &Container| matches!(c, Container::Mp4 | Container::Matroska);
+    if format != "mp4" || !parts.iter().all(|(_, c)| known(c)) {
+        return missing;
+    }
+    // One part alone may have both in it, and one of them would get lost.
+    if parts.len() == 1 && !sound_only {
+        return missing;
+    }
+    let paths: Vec<_> = parts.iter().map(|(r, _)| dir.join(&r.name)).collect();
+    let all: Vec<mux::Part> = (parts.iter().zip(&paths).enumerate())
+        .map(|(i, ((_, c), path))| mux::Part {
+            path,
+            video: i == 0 && !sound_only,
+            webm: *c == Container::Matroska,
+        })
+        .collect();
+    match mux::mux(&all, &dir.join(OUT), stop) {
+        // Every sample is known to be there; `whole_film` compares the lengths.
+        Ok(secs) => Ok(Ran::Done(secs.into_iter().map(Stream::lasting).collect())),
+        Err(mux::Fault::Stopped) => Ok(Ran::Stopped),
+        Err(mux::Fault::Damaged) => Ok(Ran::Damaged),
+        Err(mux::Fault::Unsupported) => missing,
+        Err(mux::Fault::Io(e)) => Err(disk_err(&e)),
     }
 }
 

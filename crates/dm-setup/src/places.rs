@@ -1,7 +1,7 @@
 //! Every place outside the install folder, so that tests can redirect all of them at once.
 use crate::args::Test;
 use crate::win::{known_folder, same_path};
-use crate::{reg, HOST_NAME, PRODUCT, YTDLP};
+use crate::{reg, HOST_NAME, PRODUCT};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use windows_sys::Win32::UI::Shell::*;
@@ -74,8 +74,6 @@ pub struct Places {
     pub data: PathBuf,
     pub default_dir: PathBuf,
     pub temp: PathBuf,
-    /// Where Windows looks for programs: the folders of PATH.
-    path: Vec<PathBuf>,
     pub test: Option<Test>,
 }
 impl Places {
@@ -88,7 +86,6 @@ impl Places {
                 data: t.root.join("local").join(PRODUCT),
                 default_dir: t.root.join("programs").join(PRODUCT),
                 temp: t.root.join("temp"),
-                path: vec![t.root.join("path")],
                 test: Some(t.clone()),
             },
             None => {
@@ -100,9 +97,6 @@ impl Places {
                     data: local.join(PRODUCT),
                     default_dir: local.join("Programs").join(PRODUCT),
                     temp: std::env::temp_dir(),
-                    path: std::env::var_os("PATH")
-                        .map(|p| std::env::split_paths(&p).collect())
-                        .unwrap_or_default(),
                     test: None,
                 }
             }
@@ -135,13 +129,6 @@ impl Places {
         };
         let found = user.or_else(all);
         found.is_some_and(|p| Path::new(p.trim_matches('"')).is_file())
-    }
-    /// The app looks for ffmpeg in the same places (docs/VIDEO.md).
-    pub fn has_ffmpeg(&self, dir: &Path) -> bool {
-        let tools = dir.join(YTDLP).with_file_name("");
-        let path = self.path.iter().filter(|p| p.is_absolute());
-        let mut all = path.chain([&tools]);
-        all.any(|p| p.join("ffmpeg.exe").is_file())
     }
     /// The browser is registered with the host of the installation in `dir`.
     pub fn connected(&self, b: Browser, dir: &Path) -> bool {

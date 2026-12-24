@@ -37,9 +37,9 @@ pub fn ffmpeg_state() -> &'static str {
     let own = file();
     let path = std::env::var_os("PATH").unwrap_or_default();
     if ffmpeg_in(own.parent().unwrap_or(&own), &path) {
-        "ffmpeg.exe was found, so picture and sound can be joined."
+        "ffmpeg.exe was found and joins picture and sound."
     } else {
-        "ffmpeg.exe was not found. Without it, qualities with separate picture and sound are missing, on YouTube most of them."
+        "Tidepull joins picture and sound itself, on YouTube in every quality. A few other sites need ffmpeg.exe, which was not found."
     }
 }
 pub fn state() -> String {

@@ -355,7 +355,8 @@ impl Run<'_> {
     /// One run of yt-dlp. `Ok` when all parts are complete and on record.
     fn attempt(&mut self, page: &VideoPage) -> Result<(), End> {
         let t = Tools::find(&self.env.video)?;
-        if self.choice.joins() && t.ffmpeg.is_none() {
+        // Others may turn out to need it once they are here; see `join.rs`.
+        if self.choice.joins() && self.choice.ext != "mp4" && t.ffmpeg.is_none() {
             return Err(VideoError::FfmpegMissing.into());
         }
         let work_dir = self.work.clone();

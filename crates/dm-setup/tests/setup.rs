@@ -718,7 +718,6 @@ fn wizard(dpi: u32) {
     w.press(1);
     heading(&w, "is installed");
     shot(&w, "setup-3-done");
-    assert!(w.text(140).contains("ffmpeg"));
     w.press(1);
     assert_eq!(p.wait(Duration::from_secs(60)), Some(0));
     assert!(
@@ -766,12 +765,8 @@ fn wizard(dpi: u32) {
     }
     a.kill();
     a.wait(Duration::from_secs(5));
-    // Now it can be found, as in a folder of PATH.
-    fs::create_dir_all(e.root.join("path")).unwrap();
-    fs::write(e.root.join("path/ffmpeg.exe"), "").unwrap();
     w.press(1);
     heading(&w, "is installed");
-    assert!(!w.text(140).contains("ffmpeg"));
     w.press(2);
     assert_eq!(p.wait(Duration::from_secs(60)), Some(0));
     assert!(

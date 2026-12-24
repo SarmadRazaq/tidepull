@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tidepull",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Hands downloads from your browser to the Tidepull app on this computer.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzz4lYXYYQbgoaCRYt8220uXX0OKT9FzmKsbJFwP2A2KWIXhxJKsLGuN5gOeIrHAUbxmT2Dejei20WG27ttCYYicbaPh29X0ZFDErwLJbEytIJfChNbE/GCofdIzI+E5oR9MYd7qwI/9GLEAqXZZATDO3ktklsE4ZNquaRBofmtym/AaQnrfhqPGxfEtXKan8y3A4G8SHe+6FfLUKmjMcO64Cxc1a96bHUCn/tJYyF5WW2tTcJ57kkB85rY+oe7QOz6RoIzduw43tEIzlvnDGonR2oz7KcTLM8qXuRXGje8Z3b1xGHk3OFaoGu1nJgO0X/qac9Fx4VnCf3wT320zWBQIDAQAB",
   "minimum_chrome_version": "120",

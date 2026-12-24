@@ -29,7 +29,7 @@ All but `url` are optional. `file_name`, `mime` and `size` are hints only.
 PAGE: `url` (required, http/https), `title` (at most 300 characters, a hint only), `streams` (at most 5
 addresses, http/https), `user_agent`. Replies as for `add`.
 
-Reply: `{"v":1,"ok":true,"version":"0.3.0"}` or `{"v":1,"ok":false,"error":CODE}`, CODE one of
+Reply: `{"v":1,"ok":true,"version":"0.3.1"}` or `{"v":1,"ok":false,"error":CODE}`, CODE one of
 `bad_request`, `not_installed`, `no_answer`, `closing`, `refused`.
 `ok` to `add` means the running app has taken the items; only then may the add-on cancel the
 browser's own download. On any other outcome the browser's download must simply go on.

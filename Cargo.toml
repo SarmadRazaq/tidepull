@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/dm-api", "crates/dm-engine", "crates/dm-testserver", "crates/dm-app", "crates/dm-host", "crates/dm-setup"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 publish = false
 license = "MIT"
